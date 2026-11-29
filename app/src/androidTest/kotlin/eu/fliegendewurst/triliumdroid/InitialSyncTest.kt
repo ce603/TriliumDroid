@@ -29,6 +29,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import eu.fliegendewurst.triliumdroid.activity.main.MainActivity
 import eu.fliegendewurst.triliumdroid.data.CanvasNoteViewport
+import eu.fliegendewurst.triliumdroid.data.NoteId
 import eu.fliegendewurst.triliumdroid.database.Cache.Versions.DATABASE_VERSION_0_92_6
 import eu.fliegendewurst.triliumdroid.database.Notes
 import eu.fliegendewurst.triliumdroid.sync.ConnectionUtil
@@ -38,6 +39,7 @@ import org.hamcrest.Description
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.allOf
 import org.hamcrest.TypeSafeMatcher
+import org.junit.Assert.assertNull
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -148,19 +150,10 @@ class InitialSyncTest {
 	fun test_011_help() {
 		Thread.sleep(2000) // wait until ready
 
-		openActionBarOverflowOrOptionsMenu(getInstrumentation().targetContext)
-		onView(withText(R.string.action_help))
-			.perform(click())
-		Thread.sleep(2000) // wait for note to load
-		onView(withText("Installation & Setup"))
-			.perform(click())
-		onView(withText("Backup"))
-			.perform(click())
-		Thread.sleep(2000) // wait for note to load
-		onView(withId(R.id.drawer_layout))
-			.perform(DrawerActions.close(Gravity.START))
-		saveScreenshot()
-		Espresso.pressBack()
+		// Trilium 0.107+ (sync version 41): in-app help is virtual and never synced
+		runBlocking {
+			assertNull(Notes.getNote(NoteId("_help")))
+		}
 	}
 
 	@Test
