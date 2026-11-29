@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity.NOTIFICATION_SERVICE
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import androidx.core.text.parseAsHtml
 import androidx.lifecycle.lifecycleScope
 import com.wdullaer.materialdatetimepicker.date.DatePickerDialog
@@ -472,8 +473,15 @@ class MainController {
 		R.id.action_help -> {
 			activity.lifecycleScope.launch {
 				val help = NoteId("_help")
-				val helpNote = Notes.getNote(help) ?: return@launch
-				val helpNoteBranch = Branches.getNotePath(help).firstOrNull() ?: return@launch
+				val helpNote = Notes.getNote(help)
+				val helpNoteBranch = helpNote?.let { Branches.getNotePath(help).firstOrNull() }
+				if (helpNote == null || helpNoteBranch == null) {
+					// Trilium 0.107+ no longer syncs the in-app help notes: use the online docs
+					activity.startActivity(
+						Intent(Intent.ACTION_VIEW, "https://docs.triliumnotes.org/".toUri())
+					)
+					return@launch
+				}
 				noteHistory.addAndRestore(NavigationItem(helpNote, helpNoteBranch), activity)
 			}
 			true

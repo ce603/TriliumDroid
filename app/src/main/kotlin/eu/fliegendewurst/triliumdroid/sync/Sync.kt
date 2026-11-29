@@ -82,8 +82,15 @@ object Sync {
 				entityChange.put("utcDateChanged", utc)
 				row.put("entityChange", entityChange)
 
+				if (Versions.isHelpEntityId(entityId)) {
+					// in-app help is virtual since sync version 41; servers reject such changes
+					continue
+				}
 				if (isErased == 0) {
 					val entity = fetchEntity(entityName, entityId)
+					if (isHelpEntity(entity)) {
+						continue
+					}
 					row.put("entity", entity)
 				}
 
@@ -330,6 +337,15 @@ object Sync {
 			callbackError(e)
 		}
 	}
+
+	/**
+	 * Whether a row belongs to the in-app help subtree (note, branch, attribute, revision or
+	 * attachment of a `_help*` note). Branch IDs like `_hidden__help` don't carry the prefix.
+	 */
+	private fun isHelpEntity(entity: JSONObject): Boolean =
+		listOf("noteId", "parentNoteId", "ownerId").any {
+			Versions.isHelpEntityId(entity.optString(it, ""))
+		}
 
 	private fun primaryKeyForTable(table: String) = when (table) {
 		"attachments" -> "attachmentId"

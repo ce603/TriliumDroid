@@ -1,0 +1,2 @@
+- Support for Trilium 0.107 and 0.108 (sync version 41, database version 242)
+- In-app help notes are no longer synced by Trilium 0.107+: they are removed locally, never pushed, and Help opens the online documentation

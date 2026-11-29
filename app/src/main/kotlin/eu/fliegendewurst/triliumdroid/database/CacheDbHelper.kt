@@ -489,6 +489,26 @@ class CacheDbHelper(context: Context, private val sql: String) :
 					execSQL("ALTER TABLE revisions ADD COLUMN description TEXT DEFAULT '' NOT NULL")
 					execSQL("ALTER TABLE revisions ADD COLUMN source TEXT DEFAULT 'auto' NOT NULL")
 				}
+				// 239 (TOTP option fixup), 240 (board status labels) and 241 (clipper globe icon)
+				// only change data on the server, which then reaches the app through sync.
+				if (oldVersion < 242 && newVersion >= 242) {
+					// Trilium 0.107+: in-app help notes are virtual (never persisted or synced).
+					// Mirror the server migration: drop the formerly synced _help subtree and its
+					// entity changes, so they are never pushed to a server that rejects them.
+					Log.i(TAG, "migrating to version 242: removing _help notes")
+					val helpLike = "LIKE '\\_help%' ESCAPE '\\'"
+					execSQL("DELETE FROM entity_changes WHERE entityName = 'branches' AND entityId IN (SELECT branchId FROM branches WHERE noteId $helpLike OR parentNoteId $helpLike)")
+					execSQL("DELETE FROM entity_changes WHERE entityName = 'attributes' AND entityId IN (SELECT attributeId FROM attributes WHERE noteId $helpLike)")
+					execSQL("DELETE FROM entity_changes WHERE entityName = 'revisions' AND entityId IN (SELECT revisionId FROM revisions WHERE noteId $helpLike)")
+					execSQL("DELETE FROM entity_changes WHERE entityName = 'attachments' AND entityId IN (SELECT attachmentId FROM attachments WHERE ownerId $helpLike)")
+					execSQL("DELETE FROM entity_changes WHERE entityId $helpLike")
+					execSQL("DELETE FROM branches WHERE noteId $helpLike OR parentNoteId $helpLike")
+					execSQL("DELETE FROM attributes WHERE noteId $helpLike")
+					execSQL("DELETE FROM revisions WHERE noteId $helpLike")
+					execSQL("DELETE FROM attachments WHERE ownerId $helpLike")
+					execSQL("DELETE FROM notes WHERE noteId $helpLike")
+					Log.i(TAG, "migration to version 242 done")
+				}
 				// always update to latest version
 				execSQL(
 					"UPDATE options SET value = ? WHERE name = 'dbVersion'",
