@@ -21,6 +21,9 @@ class WelcomeActivity : AppCompatActivity() {
 		binding.buttonSetupSync.setOnClickListener {
 			ConfigureSyncDialog.showDialog(this) {
 				lifecycleScope.launch {
+					// create the database before returning, otherwise MainActivity.onStart
+					// may not find it yet and show this activity again instead of syncing
+					DB.initializeDatabase(applicationContext)
 					ConnectionUtil.resetClient(this@WelcomeActivity) {
 						finish()
 					}
